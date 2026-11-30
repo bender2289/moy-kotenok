@@ -1289,6 +1289,39 @@ html.kurmet-boot-already-entered #kurmet-boot-screen{display:none!important}
  .app>.scene::after{display:none!important}
 }
 </style>
+
+<style id="kurmet-ui-v17">
+/* Artist supplied artwork; preserve its original pixels and transparent borders. */
+.scene button#openPetStatus{background-image:url("./%D0%BD%D0%BE%D0%B2%D1%8B%D0%B5%20%D0%B8%D0%BA%D0%BE%D0%BD%D0%BA%D0%B8_%D0%9C%D0%BE%D0%BD%D1%82%D0%B0%D0%B6%D0%BD%D0%B0%D1%8F%20%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C%201.png?ui=17")!important;background-size:150% auto!important;left:3%!important;top:2.6%!important;width:14.4%!important;aspect-ratio:1!important}
+.scene button#openPetActions{background-image:url("./%D0%BD%D0%BE%D0%B2%D1%8B%D0%B5%20%D0%B8%D0%BA%D0%BE%D0%BD%D0%BA%D0%B8-02.png?ui=17")!important;background-size:164% auto!important;right:3%!important;top:2.6%!important;width:14.4%!important;aspect-ratio:1!important}
+.scene button#openInventory,.scene button#openMiniGames{
+ position:absolute!important;z-index:20!important;display:block!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ background-color:transparent!important;background-repeat:no-repeat!important;background-position:center!important;background-size:contain!important;
+ padding:0!important;margin:0!important;min-width:0!important;min-height:0!important;max-width:none!important;height:auto!important;
+ color:transparent!important;text-shadow:none!important;font-size:0!important;line-height:0!important;opacity:1!important;filter:none!important;touch-action:manipulation;
+}
+.scene button#openInventory{background-image:url("./%D0%B8%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0_%D0%B8%D0%BD%D0%B2%D0%B5%D0%BD%D1%82%D0%B0%D1%80%D1%8C_%D0%9C%D0%BE%D0%BD%D1%82%D0%B0%D0%B6%D0%BD%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C_1.png?ui=17")!important;right:2.3%!important;top:12%!important;left:auto!important;bottom:auto!important;width:16%!important;aspect-ratio:704/713;pointer-events:none!important;cursor:default}
+.scene button#openMiniGames{background-image:url("./%D0%B8%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0_%D0%BC%D0%B8%D0%BD%D0%B8_%D0%B8%D0%B3%D1%80_%D0%9C%D0%BE%D0%BD%D1%82%D0%B0%D0%B6%D0%BD%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C_1.png?ui=17")!important;left:38%!important;bottom:1.8%!important;right:auto!important;top:auto!important;width:24%!important;aspect-ratio:1075/1056;transform-origin:center}
+.scene button#openMiniGames.kurmet-icon-tap{animation:kurmet-icon-tap 220ms ease-out both}
+.scene button#openMiniGames:active{transform:scale(.96)!important}
+.scene button#openCaveGame,.scene button#openPrisonGame{display:none!important}
+#questsModal.kurmet-quest-art-overlay:not([hidden]),#miniGamesModal:not([hidden]){
+ position:fixed!important;inset:0!important;display:flex!important;justify-content:center!important;align-items:center!important;
+ padding:0!important;overflow:hidden!important;z-index:125!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.40)!important;
+}
+#questsModal .modal-content{display:none!important}
+#questsModal .kurmet-quest-art{display:block;width:min(88vw,78dvh,610px);height:auto;max-height:82dvh;object-fit:contain;user-select:none;-webkit-user-drag:none}
+#miniGamesModal{background:rgba(0,0,0,.30)!important}
+#miniGamesModal .kurmet-games-art{position:relative;flex:none;width:min(100vw,56.25dvh);aspect-ratio:9/16;max-height:100dvh;isolation:isolate}
+#miniGamesModal .kurmet-games-image{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
+#miniGamesModal .kurmet-games-hit{position:absolute!important;z-index:2;display:block!important;left:var(--gx);top:var(--gy);width:26%!important;height:14%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;opacity:1!important;filter:none!important;cursor:pointer;touch-action:manipulation}
+#miniGamesModal .kurmet-games-hit:focus-visible{outline:2px solid #ffed52!important;outline-offset:2px}
+#miniGamesModal .kurmet-games-hit:active{background:rgba(255,238,0,.09)!important}
+#miniGamesModal .kurmet-games-hit:disabled{pointer-events:none;cursor:default}
+@media(prefers-reduced-motion:reduce){.scene button#openMiniGames.kurmet-icon-tap{animation:none}}
+</style>
+
 </head>
 <body>
 <div id="kurmet-boot-screen" role="status" aria-live="polite" aria-label="KURMET UNIVERSE — загрузка">
@@ -1303,8 +1336,24 @@ html.kurmet-boot-already-entered #kurmet-boot-screen{display:none!important}
 </div>
 
 <div class="app">
+<div class="modal-overlay" id="miniGamesModal" role="dialog" aria-modal="true" aria-label="Мини-игры" tabindex="-1" hidden>
+<div class="kurmet-games-art"><img class="kurmet-games-image" src="./%D0%BC%D0%B5%D0%BD%D1%8E_%D0%B8%D0%B3%D1%80%D0%B0_%D0%9C%D0%BE%D0%BD%D1%82%D0%B0%D0%B6%D0%BD%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C_1_%D0%BA%D0%BE%D0%BF%D0%B8%D1%8F_%D0%9C%D0%BE%D0%BD%D1%82%D0%B0%D0%B6%D0%BD%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C_1_%D0%BA%D0%BE%D0%BF%D0%B8%D1%8F.png?ui=17" alt="" draggable="false">
+<button type="button" class="kurmet-games-hit" data-game="1" aria-label="1. Покорми меня" style="--gx:8.4%;--gy:9.1%"></button>
+<button type="button" class="kurmet-games-hit" data-game="2" aria-label="2. Испытание клинками" style="--gx:36.8%;--gy:9.1%"></button>
+<button type="button" class="kurmet-games-hit" data-game="3" aria-label="3. Недоступно" style="--gx:65.2%;--gy:9.1%" disabled></button>
+<button type="button" class="kurmet-games-hit" data-game="4" aria-label="4. Недоступно" style="--gx:8.4%;--gy:24.75%" disabled></button>
+<button type="button" class="kurmet-games-hit" data-game="5" aria-label="5. Недоступно" style="--gx:36.8%;--gy:24.75%" disabled></button>
+<button type="button" class="kurmet-games-hit" data-game="6" aria-label="6. Недоступно" style="--gx:65.2%;--gy:24.75%" disabled></button>
+<button type="button" class="kurmet-games-hit" data-game="7" aria-label="7. Недоступно" style="--gx:8.4%;--gy:40.4%" disabled></button>
+<button type="button" class="kurmet-games-hit" data-game="8" aria-label="8. Недоступно" style="--gx:36.8%;--gy:40.4%" disabled></button>
+<button type="button" class="kurmet-games-hit" data-game="9" aria-label="9. Недоступно" style="--gx:65.2%;--gy:40.4%" disabled></button>
+<button type="button" class="kurmet-games-hit" data-game="10" aria-label="10. Недоступно" style="--gx:8.4%;--gy:56.050000000000004%" disabled></button>
+<button type="button" class="kurmet-games-hit" data-game="11" aria-label="11. Недоступно" style="--gx:36.8%;--gy:56.050000000000004%" disabled></button>
+<button type="button" class="kurmet-games-hit" data-game="12" aria-label="12. Недоступно" style="--gx:65.2%;--gy:56.050000000000004%" disabled></button>
+</div></div>
 
-  <div class="modal-overlay" id="questsModal" role="dialog" aria-modal="true" aria-labelledby="questsTitle" hidden>
+  <div class="modal-overlay kurmet-quest-art-overlay" id="questsModal" role="dialog" aria-modal="true" aria-label="Квесты" tabindex="-1" hidden>
+    <img class="kurmet-quest-art" src="./%D0%B8%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0_%D0%BF%D0%BD%D0%B3_%D0%BD%D0%BE%D0%B2%D0%B0%D1%8F_%D0%9C%D0%BE%D0%BD%D1%82%D0%B0%D0%B6%D0%BD%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C_1.png?ui=17" alt="Квесты" draggable="false">
     <div class="modal-content"><div class="modal-top"><button type="button" class="modal-close kurmet-back" data-close="questsModal" aria-label="Назад">← <span>Назад</span></button><h2 id="questsTitle">📜 Мини-квесты</h2></div>
 <div class="panel">
       <h3>МИНИ-КВЕСТЫ</h3>
@@ -1408,7 +1457,9 @@ html.kurmet-boot-already-entered #kurmet-boot-screen{display:none!important}
     <button type="button" id="openCaveGame" class="kurmet-cave-launch" aria-haspopup="dialog" aria-controls="caveMiniGame">☀ Покорми меня</button>
     <button type="button" id="cavePassageTest" class="kurmet-cave-passage-test" hidden>ТЕСТ: ОТКРЫТЬ</button>
     <button type="button" id="openPetStatus" aria-label="Состояния" class="kurmet-scene-tool top-left" aria-haspopup="dialog" aria-controls="petStatusModal">💗 Состояние</button>
-    <button type="button" id="openPetActions" aria-label="Действия" class="kurmet-scene-tool top-right" aria-haspopup="dialog" aria-controls="petActionsModal">✦ Действия</button>
+    <button type="button" id="openPetActions" aria-label="Квесты" class="kurmet-scene-tool top-right" aria-haspopup="dialog" aria-controls="questsModal">Квесты</button>
+    <button type="button" id="openInventory" aria-label="Инвентарь (пока недоступен)" disabled></button>
+    <button type="button" id="openMiniGames" aria-label="Мини-игры" aria-haspopup="dialog" aria-controls="miniGamesModal"></button>
     <button type="button" id="openMainMenu" aria-label="Меню" class="kurmet-scene-tool bottom-right" aria-haspopup="dialog" aria-controls="mainMenuModal">☰ Меню</button>
     <div class="kurmet-scene-cast"><div class="action-timer" id="actionTimer" role="status" aria-live="off" hidden>
       <div class="action-track" role="progressbar" aria-label="Выполнение действия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="actionTrack"><div class="action-fill" id="actionFill"></div></div>
@@ -1961,8 +2012,8 @@ const refreshLocationNavigation=()=>{
  document.getElementById('locationTitle').classList.toggle('cave-art-title',state.location==='cave');
  document.getElementById('locationLeft').disabled=pos<=0;
  document.getElementById('locationRight').disabled=pos>=LOCATIONS.length-1;
- document.getElementById('openCaveGame').hidden=state.location!=='cave';
- document.getElementById('openPrisonGame').hidden=state.location!=='prison';
+ document.getElementById('openCaveGame').hidden=true;
+ document.getElementById('openPrisonGame').hidden=true;
 };
 let locationTransitionToken=0;
 const changeLocation=(delta)=>{
@@ -2929,7 +2980,7 @@ function openCaveLockedNotice(){
 }
 // Keep a short press-and-release pulse visible even if the modal opens immediately.
 // 'Locations' already has this effect; apply it only to Status, Actions and Menu.
-for(const id of ['openPetStatus','openPetActions','openMainMenu']){
+for(const id of ['openPetStatus','openPetActions','openMainMenu','openMiniGames']){
  const button=document.getElementById(id);
  if(!button)continue;
  const animate=()=>{
@@ -2946,7 +2997,10 @@ for(const id of ['openPetStatus','openPetActions','openMainMenu']){
  });
 }
 document.getElementById('openPetStatus').addEventListener('click',e=>openModal('petStatusModal',e.currentTarget));
-document.getElementById('openPetActions').addEventListener('click',e=>openModal('petActionsModal',e.currentTarget));
+document.getElementById('openPetActions').addEventListener('click',e=>{openModal('questsModal',e.currentTarget);document.getElementById('questsModal').focus({preventScroll:true});});
+document.getElementById('openMiniGames').addEventListener('click',e=>{openModal('miniGamesModal',e.currentTarget);document.querySelector('#miniGamesModal [data-game="1"]').focus({preventScroll:true});});
+document.querySelector('#miniGamesModal .kurmet-games-art').addEventListener('click',e=>{if(!e.target.closest('button'))closeModals();});
+document.querySelectorAll('#miniGamesModal [data-game]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;const id=b.dataset.game==='1'?'openCaveGame':'openPrisonGame';closeModals(false);document.getElementById(id).click();}));
 document.getElementById('openMainMenu').addEventListener('click',e=>{openModal('mainMenuModal',e.currentTarget);document.getElementById('openQuests').focus({preventScroll:true});});
 document.getElementById('openQuests').addEventListener('click',e=>openModal('questsModal',e.currentTarget));
 document.getElementById('openLocations').addEventListener('click',e=>{resetLocationScreens();renderLocationsMenu();openModal('locationsModal',e.currentTarget);loadImageOnce(kurmetHandSource,KURMET_HAND_SOURCE);requestAnimationFrame(renderKurmetHands);});
@@ -3241,7 +3295,7 @@ function kgClose(){
  kg.opened=false;kg.active=false;kg.paused=false;
  document.getElementById('kgPauseOverlay').hidden=true;
  cancelAnimationFrame(kg.raf);
- kg.root.hidden=true;document.getElementById('openCaveGame').focus();
+ kg.root.hidden=true;document.getElementById('openMiniGames').focus();
 }
 // Level selector is the entry point. Only the first level can be played in this prototype.
 const kgLevelSelect=document.getElementById('kgLevelSelect');
@@ -3264,10 +3318,9 @@ document.getElementById('kgBriefingStart').addEventListener('click',()=>{
 });
 function kgCloseLevelSelect(){
  kgLevelSelect.hidden=true;
- document.getElementById('openCaveGame').focus();
+ document.getElementById('openMiniGames').focus();
 }
 function kgOpenLevelSelect(){
- if(state.location!=='cave')return;
  closeModals(false);
  kgLevelSelect.hidden=false;
  kgLevelGrid.replaceChildren();
@@ -3411,8 +3464,8 @@ kgUpdateLabels();
  draw();raf=requestAnimationFrame(frame)}
  function start(){angle=0;knives=[];projectile=null;breaking=null;bounce=null;running=true;rotation=Math.random()<.5?-1:1;reverseIn=1+Math.random()*1.5;speedFactor=1;updateCount();overlay.hidden=true;throwBtn.disabled=false;last=0;cancelAnimationFrame(raf);resize();raf=requestAnimationFrame(frame)}
  function throwKnife(){if(!running||projectile)return;const {cy,rad,h}=dim();projectile={y:Math.min(h-58,cy+rad+110)};throwBtn.disabled=true}
- function close(){running=false;root.hidden=true;cancelAnimationFrame(raf);document.getElementById('openPrisonGame').focus()}
- document.getElementById('openPrisonGame').addEventListener('click',()=>{if(state.location!=='prison')return;closeModals(false);stage=0;root.hidden=false;running=false;breaking=null;bounce=null;projectile=null;updateCount();show(tr('Испытание клинков','Knife challenge'),tr('5 уровней. Попадай лезвиями в мишень, не задев другие клинки.','5 stages. Stick blades into the target without hitting other knives.'),tr('▶ Начать','▶ Start'));throwBtn.disabled=true;resize();draw();play.focus()});
+ function close(){running=false;root.hidden=true;cancelAnimationFrame(raf);document.getElementById('openMiniGames').focus()}
+ document.getElementById('openPrisonGame').addEventListener('click',()=>{closeModals(false);stage=0;root.hidden=false;running=false;breaking=null;bounce=null;projectile=null;updateCount();show(tr('Испытание клинков','Knife challenge'),tr('5 уровней. Попадай лезвиями в мишень, не задев другие клинки.','5 stages. Stick blades into the target without hitting other knives.'),tr('▶ Начать','▶ Start'));throwBtn.disabled=true;resize();draw();play.focus()});
  document.getElementById('pkExit').addEventListener('click',close);play.addEventListener('click',start);throwBtn.addEventListener('click',throwKnife);canvas.addEventListener('pointerdown',throwKnife);
  window.addEventListener('resize',()=>{if(!root.hidden){resize();draw()}});
  document.addEventListener('keydown',e=>{if(root.hidden)return;if(e.key==='Escape'){e.stopPropagation();close()}else if(e.code==='Space'&&running){e.preventDefault();throwKnife()}});
