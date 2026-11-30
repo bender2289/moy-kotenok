@@ -2416,6 +2416,7 @@ function drawLifeEffects(t){
 function updateBlink(now){ const dt=(now-state._prevTime)/1000; state.blinkTimer+=dt; if(!state.eyesClosed&&state.blinkTimer>state.nextBlink){ state.eyesClosed=true; state.blinkTimer=0; state.nextBlink=2.2+Math.random()*2.8; } else if(state.eyesClosed&&state.blinkTimer>.12){ state.eyesClosed=false; state.blinkTimer=0; } state._prevTime=now; }
 const kurmetMonsterSheet=new Image();
 kurmetMonsterSheet.src=encodeURI('ПЕРСЫЧ [Восстановлен]-06.png')+'?arms=8';
+const kurmetMonsterArms=['arm_left.png','arm_right.png'].map(src=>{const img=new Image();img.src=src+'?v=10';return img;});
 function drawKurmetMonster(t){
  if(!kurmetMonsterSheet.complete||!kurmetMonsterSheet.naturalWidth)return;
  const im=kurmetMonsterSheet, kx=im.naturalWidth/1444, ky=im.naturalHeight/2047;
@@ -2425,21 +2426,8 @@ function drawKurmetMonster(t){
  ctx.fillStyle='rgba(30,15,10,.48)';ctx.beginPath();ctx.ellipse(0,-9,102,20,0,0,Math.PI*2);ctx.fill();
  part(298,966,404,907,-104,-173,94,174);
  part(720,962,403,920,10,-174,94,175);
- // Extract whole disconnected alpha components into independent transparent canvases.
- if(!kurmetMonsterSheet.armParts){
- const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
- const g=c.getContext('2d');g.drawImage(im,0,0);const w=c.width,h=c.height,d=g.getImageData(0,0,w,h).data;
- const seen=new Uint8Array(w*h),queue=new Int32Array(w*h),parts=[];
- for(let p=0;p<w*h;p++){if(seen[p]||!d[p*4+3])continue;let n=1,j=0,x0=w,y0=h,x1=0,y1=0;queue[0]=p;seen[p]=1;
- while(j<n){let q=queue[j++],x=q%w,y=(q/w)|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
- for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let X=x+dx,Y=y+dy;if(X<0||X>=w||Y<0||Y>=h)continue;let z=Y*w+X;if(!seen[z]&&d[z*4+3]){seen[z]=1;queue[n++]=z;}}}
- if(n>1000)parts.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,n});}
- parts.sort((a,b)=>a.x-b.x);const make=p=>{const v=document.createElement('canvas');v.width=p.w;v.height=p.h;v.getContext('2d').drawImage(im,p.x,p.y,p.w,p.h,0,0,p.w,p.h);return v;};
- kurmetMonsterSheet.armParts=parts.length>=5?[make(parts[0]),make(parts[parts.length-1])]:[];
- }
- const arms=kurmetMonsterSheet.armParts;
- if(arms.length===2){for(let i=0;i<2;i++){const a=arms[i],h=211,w=h*a.width/a.height;ctx.drawImage(a,i===0?-126:126-w,i===0?-274:-279,w,h);}}
- else {part(107,715,260,868,-126,-274,66,211);part(1031,690,306,860,60,-279,66,210);}
+ // Draw the approved standalone PNGs in full, preserving their aspect ratios.
+ for(let i=0;i<2;i++){const a=kurmetMonsterArms[i];if(!a.complete||!a.naturalWidth)continue;const h=211,w=h*a.naturalWidth/a.naturalHeight;ctx.drawImage(a,i===0?-126:126-w,i===0?-274:-279,w,h);}
 
  part(283,56,850,854,-104,-366,208,208);
  ctx.restore();
