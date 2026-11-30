@@ -2416,7 +2416,7 @@ function drawLifeEffects(t){
 function updateBlink(now){ const dt=(now-state._prevTime)/1000; state.blinkTimer+=dt; if(!state.eyesClosed&&state.blinkTimer>state.nextBlink){ state.eyesClosed=true; state.blinkTimer=0; state.nextBlink=2.2+Math.random()*2.8; } else if(state.eyesClosed&&state.blinkTimer>.12){ state.eyesClosed=false; state.blinkTimer=0; } state._prevTime=now; }
 const kurmetMonsterSheet=new Image();
 kurmetMonsterSheet.src=encodeURI('ПЕРСЫЧ [Восстановлен]-06.png')+'?arms=8';
-const kurmetMonsterArms=['arm_left.png','arm_right.png'].map(src=>{const img=new Image();img.src=src+'?v=10';return img;});
+const kurmetMonsterArms=['arm_left.png','arm_right.png'].map(src=>{const img=new Image();img.src=src+'?v=11';return img;});
 function drawKurmetMonster(t){
  if(!kurmetMonsterSheet.complete||!kurmetMonsterSheet.naturalWidth)return;
  const im=kurmetMonsterSheet, kx=im.naturalWidth/1444, ky=im.naturalHeight/2047;
@@ -2426,10 +2426,9 @@ function drawKurmetMonster(t){
  ctx.fillStyle='rgba(30,15,10,.48)';ctx.beginPath();ctx.ellipse(0,-9,102,20,0,0,Math.PI*2);ctx.fill();
  part(298,966,404,907,-104,-173,94,174);
  part(720,962,403,920,10,-174,94,175);
- // Draw the approved standalone PNGs in full, preserving their aspect ratios.
- for(let i=0;i<2;i++){const a=kurmetMonsterArms[i];if(!a.complete||!a.naturalWidth)continue;const h=211,w=h*a.naturalWidth/a.naturalHeight;ctx.drawImage(a,i===0?-126:126-w,i===0?-274:-279,w,h);}
-
  part(283,56,850,854,-104,-366,208,208);
+ // Arms are the final foreground layer; no crop, mask or head overlap.
+ for(let i=0;i<2;i++){const a=kurmetMonsterArms[i];if(!a.complete||!a.naturalWidth)continue;const h=211,w=h*a.naturalWidth/a.naturalHeight;ctx.drawImage(a,i===0?-126:126-w,i===0?-274:-279,w,h);}
  ctx.restore();
 }
 function draw(now){
