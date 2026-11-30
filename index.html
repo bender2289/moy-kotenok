@@ -808,6 +808,8 @@ button:not(.kurmet-location-arrow):not(.kurmet-back):not(.kurmet-detail-back):no
 
 /* Prototype mini-game: full viewport, fixed independent game field, safe iPhone layout. */
 .kurmet-cave-launch{position:absolute;z-index:15;left:50%;bottom:66px;transform:translateX(-50%);white-space:nowrap;min-height:40px!important;padding:7px 16px!important;font-size:13px!important}
+/* Temporary character inspection: keep the cave game launch below the feet. */
+#openCaveGame{bottom:clamp(0px,calc(10.8% - 48px),24px)!important;}
 .kurmet-cave-launch[hidden],.kurmet-minigame[hidden],.kg-result[hidden],.kg-hint[hidden]{display:none!important}
 .kurmet-minigame{
  position:fixed!important;inset:0!important;z-index:700!important;
@@ -2465,12 +2467,12 @@ function drawKurmetMonster(t){
  const u=roomH/1066,floor=roomH*.88;
  ctx.save();ctx.translate(300,floor);ctx.scale(u,u);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- ctx.fillStyle='rgba(30,15,10,.48)';ctx.beginPath();ctx.ellipse(0,-9,102,20,0,0,Math.PI*2);ctx.fill();
- ctx.drawImage(kurmetMonsterBodyParts[0],-104,-173,94,174);
- ctx.drawImage(kurmetMonsterBodyParts[1],10,-174,94,175);
+ ctx.fillStyle='rgba(30,15,10,.48)';ctx.beginPath();ctx.ellipse(0,3,102,20,0,0,Math.PI*2);ctx.fill();
+ ctx.drawImage(kurmetMonsterBodyParts[0],-104,-179,94,192);
+ ctx.drawImage(kurmetMonsterBodyParts[1],10,-180,94,193);
  // The original standalone arms are drawn whole, behind the head, at their approved positions.
  for(let i=0;i<2;i++){const a=kurmetMonsterArms[i];if(!a.complete||!a.naturalWidth)continue;const h=211,w=h*a.naturalWidth/a.naturalHeight;ctx.drawImage(a,i===0?-126:126-w,i===0?-274:-279,w,h);}
- ctx.drawImage(kurmetMonsterBodyParts[2],-104,-366,208,208);
+ ctx.drawImage(kurmetMonsterBodyParts[2],-104,-360,208,208);
  ctx.restore();
 }
 function draw(now){
