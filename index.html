@@ -2415,20 +2415,62 @@ function drawLifeEffects(t){
 
 function updateBlink(now){ const dt=(now-state._prevTime)/1000; state.blinkTimer+=dt; if(!state.eyesClosed&&state.blinkTimer>state.nextBlink){ state.eyesClosed=true; state.blinkTimer=0; state.nextBlink=2.2+Math.random()*2.8; } else if(state.eyesClosed&&state.blinkTimer>.12){ state.eyesClosed=false; state.blinkTimer=0; } state._prevTime=now; }
 const kurmetMonsterSheet=new Image();
+const kurmetMonsterArms=['arm_left.png','arm_right.png'].map(src=>{const img=new Image();img.src=src+'?v=12';return img;});
+let kurmetMonsterBodyParts=null;
+// Each rectangle contains a complete body part AND sometimes a fragment of a neighbouring arm.
+// Keep only the largest connected nontransparent component; preserve every RGBA pixel of it.
+// Cache the result once, not on each animation frame.
+function isolateKurmetBodyPart(im,x,y,w,h){
+ const kx=im.naturalWidth/1444,ky=im.naturalHeight/2047;
+ const c=document.createElement('canvas');
+ c.width=Math.ceil(w*kx);c.height=Math.ceil(h*ky);
+ const g=c.getContext('2d',{willReadFrequently:true});
+ g.drawImage(im,x*kx,y*ky,w*kx,h*ky,0,0,c.width,c.height);
+ const W=c.width,H=c.height,N=W*H, pixels=g.getImageData(0,0,W,H), d=pixels.data;
+ const marks=new Int32Array(N),queue=new Int32Array(N);
+ let component=0,best=0,bestSize=0;
+ for(let p=0;p<N;p++){
+  if(!d[p*4+3]||marks[p])continue;
+  component++;let head=0,tail=1;queue[0]=p;marks[p]=component;
+  while(head<tail){
+   const q=queue[head++],qx=q%W,qy=(q/W)|0;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if(!dx&&!dy)continue;
+    const nx=qx+dx,ny=qy+dy;
+    if(nx<0||nx>=W||ny<0||ny>=H)continue;
+    const v=ny*W+nx;
+    if(!marks[v]&&d[v*4+3]){marks[v]=component;queue[tail++]=v;}
+   }
+  }
+  if(tail>bestSize){bestSize=tail;best=component;}
+ }
+ if(!bestSize)throw new Error('Empty character body part');
+ for(let p=0;p<N;p++)if(marks[p]!==best)d[p*4+3]=0;
+ g.putImageData(pixels,0,0);
+ return c;
+}
+function prepareKurmetMonster(){
+ if(kurmetMonsterBodyParts||!kurmetMonsterSheet.complete||!kurmetMonsterSheet.naturalWidth)return;
+ const im=kurmetMonsterSheet;
+ kurmetMonsterBodyParts=[
+  isolateKurmetBodyPart(im,298,966,404,907),
+  isolateKurmetBodyPart(im,720,962,403,920),
+  isolateKurmetBodyPart(im,283,56,850,854)
+ ];
+}
+kurmetMonsterSheet.addEventListener('load',prepareKurmetMonster,{once:true});
 kurmetMonsterSheet.src=encodeURI('ПЕРСЫЧ [Восстановлен]-06.png')+'?arms=8';
-const kurmetMonsterArms=['arm_left.png','arm_right.png'].map(src=>{const img=new Image();img.src=src+'?v=11';return img;});
 function drawKurmetMonster(t){
- if(!kurmetMonsterSheet.complete||!kurmetMonsterSheet.naturalWidth)return;
- const im=kurmetMonsterSheet, kx=im.naturalWidth/1444, ky=im.naturalHeight/2047;
- const u=roomH/1066, floor=roomH*.88;
+ if(!kurmetMonsterBodyParts)return;
+ const u=roomH/1066,floor=roomH*.88;
  ctx.save();ctx.translate(300,floor);ctx.scale(u,u);
- function part(x,y,w,h,dx,dy,dw,dh){ctx.drawImage(im,x*kx,y*ky,w*kx,h*ky,dx,dy,dw,dh);}
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  ctx.fillStyle='rgba(30,15,10,.48)';ctx.beginPath();ctx.ellipse(0,-9,102,20,0,0,Math.PI*2);ctx.fill();
- part(298,966,404,907,-104,-173,94,174);
- part(720,962,403,920,10,-174,94,175);
- part(283,56,850,854,-104,-366,208,208);
- // Arms are the final foreground layer; no crop, mask or head overlap.
+ ctx.drawImage(kurmetMonsterBodyParts[0],-104,-173,94,174);
+ ctx.drawImage(kurmetMonsterBodyParts[1],10,-174,94,175);
+ // The original standalone arms are drawn whole, behind the head, at their approved positions.
  for(let i=0;i<2;i++){const a=kurmetMonsterArms[i];if(!a.complete||!a.naturalWidth)continue;const h=211,w=h*a.naturalWidth/a.naturalHeight;ctx.drawImage(a,i===0?-126:126-w,i===0?-274:-279,w,h);}
+ ctx.drawImage(kurmetMonsterBodyParts[2],-104,-366,208,208);
  ctx.restore();
 }
 function draw(now){
