@@ -2452,8 +2452,8 @@ let kurmetMonsterBodyParts=null;
 // Each rectangle contains a complete body part AND sometimes a fragment of a neighbouring arm.
 // Keep only the largest connected nontransparent component; preserve every RGBA pixel of it.
 // Cache the result once, not on each animation frame.
-function isolateKurmetBodyPart(im,x,y,w,h){
- const kx=im.naturalWidth/1444,ky=im.naturalHeight/2047;
+function isolateKurmetBodyPart(im,x,y,w,h,refW=1444,refH=2047){
+ const kx=im.naturalWidth/refW,ky=im.naturalHeight/refH;
  const c=document.createElement('canvas');
  c.width=Math.ceil(w*kx);c.height=Math.ceil(h*ky);
  const g=c.getContext('2d',{willReadFrequently:true});
@@ -2636,6 +2636,60 @@ function drawKurmetUpper(t){
  centered(ef[1],542,444,292/er[1].width);
  ctx.restore();
 }
+// Original seven full-arm poses, aligned by the shoulder rather than by each changing bounding box.
+const kurmetArmAtlas=new Image();
+kurmetArmAtlas.src=encodeURI('рука_поднимаетс_Монтажная_область_1.png')+'?arm=16';
+let kurmetRaisedArm=null,kurmetRaisedArmFailed=false;
+const kurmetArmIdle={next:0,start:-1,peak:0,step:.13,hold:.65};
+function kurmetArmAnchor(im,band){
+ const c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;
+ const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+ const W=c.width,H=c.height,d=g.getImageData(0,0,W,H).data;
+ let y0=-1,n=0,sx=0,sy=0;
+ for(let y=0;y<H;y++){
+  if(y0>=0&&y>=y0+band)break;
+  for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>32){if(y0<0)y0=y;n++;sx+=x;sy+=y;}
+ }
+ if(!n)throw new Error('Empty arm shoulder');
+ return {x:sx/n,y:sy/n};
+}
+function prepareKurmetRaisedArm(a){
+ if(kurmetRaisedArm||kurmetRaisedArmFailed||!a.naturalWidth||!kurmetArmAtlas.complete||!kurmetArmAtlas.naturalWidth)return;
+ try{
+  const im=kurmetArmAtlas;
+  if(Math.abs(im.naturalWidth/im.naturalHeight-2048/962)>.045)throw new Error('Unexpected arm atlas aspect');
+  const boxes=[[589,99,715,398],[714,111,861,418],[847,109,1024,392],[1002,108,1200,358],[1193,114,1397,325],[1417,115,1618,304],[1627,114,1809,298]];
+  const frames=boxes.map(([x0,y0,x1,y1])=>isolateKurmetBodyPart(im,x0-3,y0-3,x1-x0+6,y1-y0+6,2048,962));
+  const band=Math.round(45*im.naturalHeight/962);
+  const anchors=frames.map(frame=>kurmetArmAnchor(frame,band));
+  const neutral=kurmetArmAnchor(a,Math.round(a.naturalHeight*.15));
+  if(anchors.some((p,i)=>p.x<0||p.x>frames[i].width*.55||p.y>band+8*im.naturalHeight/962))throw new Error('Unexpected arm shoulder geometry');
+  kurmetRaisedArm={frames,anchors,neutral,scale:962/im.naturalHeight/299};
+ }catch(e){kurmetRaisedArmFailed=true;console.warn('Arm atlas fallback: original arm retained',e);}
+}
+function kurmetRaisedArmFrame(t){
+ const b=kurmetArmIdle;
+ if(!b.next)b.next=t+4+Math.random()*6;
+ if(b.start<0&&t>=b.next){
+  b.start=t;b.peak=Math.random()<.65?6:2+Math.floor(Math.random()*3);
+  b.step=.12+Math.random()*.065;b.hold=.45+Math.random()*.85;
+ }
+ if(b.start<0)return 0;
+ const e=t-b.start,travel=b.peak*b.step,total=2*travel+b.hold;
+ if(e>=total){b.start=-1;b.next=t+9+Math.random()*15;return 0;}
+ return e<travel?Math.min(b.peak,Math.floor(e/b.step)+1):e<travel+b.hold?b.peak:Math.max(1,Math.ceil((total-e)/b.step));
+}
+function drawKurmetRaisedArm(a,x,y,w,h,t){
+ prepareKurmetRaisedArm(a);
+ if(!kurmetRaisedArm)return false;
+ const i=kurmetRaisedArmFrame(t);
+ if(!i)return false;
+ const {frames,anchors,neutral,scale}=kurmetRaisedArm;
+ const f=frames[i],p=anchors[i],k=h*scale;
+ // Preserve the original resting arm's shoulder center; every frame has the same pixel scale.
+ ctx.drawImage(f,x+neutral.x*w/a.naturalWidth-p.x*k,y+neutral.y*h/a.naturalHeight-p.y*k,f.width*k,f.height*k);
+ return true;
+}
 function drawKurmetMonster(t){
  if(!kurmetMonsterBodyParts)return;
  const u=roomH/1066,floor=roomH*.88;
@@ -2645,7 +2699,7 @@ function drawKurmetMonster(t){
  ctx.drawImage(kurmetMonsterBodyParts[0],-104,-179,94,192);
  ctx.drawImage(kurmetMonsterBodyParts[1],10,-180,94,193);
  // The original standalone arms are drawn whole, behind the head, at their approved positions.
- for(let i=0;i<2;i++){const a=kurmetMonsterArms[i];if(!a.complete||!a.naturalWidth)continue;const h=211,w=h*a.naturalWidth/a.naturalHeight;ctx.drawImage(a,i===0?-126:126-w,i===0?-274:-279,w,h);}
+ for(let i=0;i<2;i++){const a=kurmetMonsterArms[i];if(!a.complete||!a.naturalWidth)continue;const h=211,w=h*a.naturalWidth/a.naturalHeight,x=i===0?-126:126-w,y=i===0?-274:-279;if(i===1&&drawKurmetRaisedArm(a,x,y,w,h,t))continue;ctx.drawImage(a,x,y,w,h);}
  ctx.drawImage(kurmetAnimatedHead(t),-104,-360,208,208);
  drawKurmetUpper(t);
  ctx.restore();
