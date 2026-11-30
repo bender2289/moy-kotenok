@@ -808,6 +808,8 @@ button:not(.kurmet-location-arrow):not(.kurmet-back):not(.kurmet-detail-back):no
 
 /* Prototype mini-game: full viewport, fixed independent game field, safe iPhone layout. */
 .kurmet-cave-launch{position:absolute;z-index:15;left:50%;bottom:66px;transform:translateX(-50%);white-space:nowrap;min-height:40px!important;padding:7px 16px!important;font-size:13px!important}
+/* Temporary character inspection: keep the cave game launch below the feet. */
+#openCaveGame{bottom:clamp(0px,calc(10.8% - 48px),24px)!important;}
 .kurmet-cave-launch[hidden],.kurmet-minigame[hidden],.kg-result[hidden],.kg-hint[hidden]{display:none!important}
 .kurmet-minigame{
  position:fixed!important;inset:0!important;z-index:700!important;
@@ -2444,6 +2446,210 @@ function drawLifeEffects(t){
 }
 
 function updateBlink(now){ const dt=(now-state._prevTime)/1000; state.blinkTimer+=dt; if(!state.eyesClosed&&state.blinkTimer>state.nextBlink){ state.eyesClosed=true; state.blinkTimer=0; state.nextBlink=2.2+Math.random()*2.8; } else if(state.eyesClosed&&state.blinkTimer>.12){ state.eyesClosed=false; state.blinkTimer=0; } state._prevTime=now; }
+const kurmetMonsterSheet=new Image();
+const kurmetMonsterArms=['arm_left.png','arm_right.png'].map(src=>{const img=new Image();img.src=src+'?v=12';return img;});
+let kurmetMonsterBodyParts=null;
+// Each rectangle contains a complete body part AND sometimes a fragment of a neighbouring arm.
+// Keep only the largest connected nontransparent component; preserve every RGBA pixel of it.
+// Cache the result once, not on each animation frame.
+function isolateKurmetBodyPart(im,x,y,w,h){
+ const kx=im.naturalWidth/1444,ky=im.naturalHeight/2047;
+ const c=document.createElement('canvas');
+ c.width=Math.ceil(w*kx);c.height=Math.ceil(h*ky);
+ const g=c.getContext('2d',{willReadFrequently:true});
+ g.drawImage(im,x*kx,y*ky,w*kx,h*ky,0,0,c.width,c.height);
+ const W=c.width,H=c.height,N=W*H, pixels=g.getImageData(0,0,W,H), d=pixels.data;
+ const marks=new Int32Array(N),queue=new Int32Array(N);
+ let component=0,best=0,bestSize=0;
+ for(let p=0;p<N;p++){
+  if(!d[p*4+3]||marks[p])continue;
+  component++;let head=0,tail=1;queue[0]=p;marks[p]=component;
+  while(head<tail){
+   const q=queue[head++],qx=q%W,qy=(q/W)|0;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if(!dx&&!dy)continue;
+    const nx=qx+dx,ny=qy+dy;
+    if(nx<0||nx>=W||ny<0||ny>=H)continue;
+    const v=ny*W+nx;
+    if(!marks[v]&&d[v*4+3]){marks[v]=component;queue[tail++]=v;}
+   }
+  }
+  if(tail>bestSize){bestSize=tail;best=component;}
+ }
+ if(!bestSize)throw new Error('Empty character body part');
+ for(let p=0;p<N;p++)if(marks[p]!==best)d[p*4+3]=0;
+ g.putImageData(pixels,0,0);
+ return c;
+}
+function prepareKurmetMonster(){
+ if(kurmetMonsterBodyParts||!kurmetMonsterSheet.complete||!kurmetMonsterSheet.naturalWidth)return;
+ const im=kurmetMonsterSheet;
+ kurmetMonsterBodyParts=[
+  isolateKurmetBodyPart(im,298,966,404,907),
+  isolateKurmetBodyPart(im,720,962,403,920),
+  isolateKurmetBodyPart(im,283,56,850,854)
+ ];
+}
+kurmetMonsterSheet.addEventListener('load',prepareKurmetMonster,{once:true});
+kurmetMonsterSheet.src=encodeURI('ПЕРСЫЧ [Восстановлен]-06.png')+'?arms=8';
+// Original facial animation artwork. Keep the approved static head as fallback.
+const kurmetFaceSources=['02','05'].map(n=>{
+ const img=new Image();
+ img.src=encodeURI('ПЕРСЫЧ [Восстановлен]-'+n+'.png')+'?face=14';
+ return img;
+});
+let kurmetMouthFrames=null,kurmetMouthNext=0,kurmetMouthStart=-1,kurmetMouthHold=.4;
+function kurmetAlphaCrop(im,left=0,right=im.naturalWidth||im.width){
+ const c=document.createElement('canvas');
+ const H=im.naturalHeight||im.height,W=Math.max(1,right-left);
+ c.width=W;c.height=H;
+ const g=c.getContext('2d',{willReadFrequently:true});
+ g.drawImage(im,left,0,W,H,0,0,W,H);
+ const d=g.getImageData(0,0,W,H).data;
+ let x0=W,y0=H,x1=-1,y1=-1;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  if(d[(y*W+x)*4+3]>8){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+ }
+ if(x1<x0||y1<y0)throw new Error('Empty face sprite');
+ return {im:c,x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
+}
+function prepareKurmetMouth(){
+ if(kurmetMouthFrames||!kurmetMonsterBodyParts||!kurmetFaceSources.every(im=>im.complete&&im.naturalWidth))return;
+ try{
+  const head=kurmetMonsterBodyParts[2],W=head.width,H=head.height;
+  const blank=kurmetAlphaCrop(kurmetFaceSources[0]), target=kurmetAlphaCrop(head);
+  const mouth=kurmetFaceSources[1],cuts=[0,419/2048,678/2048,928/2048,1183/2048,1442/2048,1699/2048,1];
+  const frames=cuts.slice(0,-1).map((v,i)=>kurmetAlphaCrop(mouth,Math.round(v*mouth.naturalWidth),Math.round(cuts[i+1]*mouth.naturalWidth)));
+  if(frames.some(f=>f.w<100||f.h<50||f.w/f.h<1.3||f.w/f.h>8))throw new Error('Unexpected mouth atlas layout');
+  const scale=465/frames[0].w;
+  const result=[head];
+  for(let i=1;i<frames.length;i++){
+   const c=document.createElement('canvas');c.width=W;c.height=H;
+   const g=c.getContext('2d');g.drawImage(head,0,0);
+   // Only replace the mouth region with the matching blank head artwork.
+   g.save();g.scale(W/850,H/854);
+   g.beginPath();g.moveTo(145,585);g.quadraticCurveTo(385,675,635,585);
+   g.lineTo(635,810);g.lineTo(145,810);g.closePath();g.clip();
+   g.clearRect(0,0,850,854);
+   g.drawImage(blank.im,blank.x,blank.y,blank.w,blank.h,target.x*850/W,target.y*854/H,target.w*850/W,target.h*854/H);
+   const f=frames[i],dw=f.w*scale,dh=f.h*scale;
+   g.drawImage(f.im,f.x,f.y,f.w,f.h,390-dw/2,600,dw,dh);
+   g.restore();
+   result.push(c);
+  }
+  kurmetMouthFrames=result;
+ }catch(e){console.warn('Original mouth atlas not ready; preserving static face',e);kurmetMouthFrames=[kurmetMonsterBodyParts[2]];}
+}
+function kurmetAnimatedHead(t){
+ prepareKurmetMouth();
+ const frames=kurmetMouthFrames;
+ if(!frames||frames.length<2)return kurmetMonsterBodyParts[2];
+ if(!kurmetMouthNext)kurmetMouthNext=t+7+Math.random()*9;
+ if(kurmetMouthStart<0&&t>=kurmetMouthNext){kurmetMouthStart=t;kurmetMouthHold=.2+Math.random()*.8;}
+ if(kurmetMouthStart<0)return frames[0];
+ const elapsed=t-kurmetMouthStart, step=.085, travel=step*(frames.length-1), total=2*travel+kurmetMouthHold;
+ if(elapsed>=total){kurmetMouthStart=-1;kurmetMouthNext=t+8+Math.random()*13;return frames[0];}
+ const idx=elapsed<travel?Math.min(frames.length-1,Math.floor(elapsed/step)):elapsed<travel+kurmetMouthHold?frames.length-1:Math.max(0,Math.ceil((total-elapsed)/step));
+ return frames[idx]||frames[0];
+}
+// Original eye and eyebrow atlases; only the facial features are replaced.
+const kurmetUpperSources=['03','04'].map(n=>{const im=new Image();im.src=encodeURI('ПЕРСЫЧ [Восстановлен]-'+n+'.png')+'?face=15';return im;});
+let kurmetUpper=null,kurmetUpperFailed=false;
+const kurmetBlink={next:0,start:-1,peak:0,step:.025,hold:.05};
+const kurmetBrow={next:0,start:-1,hold:.7};
+function kurmetAtlasCell(im,x0,y0,x1,y1,refW,refH){
+ const x=Math.round(x0*im.naturalWidth/refW),y=Math.round(y0*im.naturalHeight/refH);
+ const w=Math.round(x1*im.naturalWidth/refW)-x,h=Math.round(y1*im.naturalHeight/refH)-y;
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ c.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);
+ const f=kurmetAlphaCrop(c);
+ if(f.w<5||f.h<5)throw new Error('Empty atlas frame');
+ const out=document.createElement('canvas');out.width=f.w;out.height=f.h;
+ out.getContext('2d').drawImage(f.im,f.x,f.y,f.w,f.h,0,0,f.w,f.h);
+ return out;
+}
+function prepareKurmetUpper(){
+ if(kurmetUpper||kurmetUpperFailed||!kurmetMonsterBodyParts||!kurmetFaceSources[0].naturalWidth||!kurmetUpperSources.every(im=>im.complete&&im.naturalWidth))return;
+ try{
+  const [eyes,brows]=kurmetUpperSources;
+  // Measured separators in the supplied 2048 x 476 eye atlas.
+  const cuts=[0,345,620,900,1180,1450,1720,2048];
+  const splits=[[197,467,742,1036,1302,1567,1844],[202,463,746,1032,1305,1585,1851]];
+  const eyeFrames=[];
+  for(let row=0;row<2;row++)for(let col=0;col<7;col++){
+   const y0=row?250:0,y1=row?476:250;
+   eyeFrames.push([
+    kurmetAtlasCell(eyes,cuts[col],y0,splits[row][col],y1,2048,476),
+    kurmetAtlasCell(eyes,splits[row][col],y0,cuts[col+1],y1,2048,476)
+   ]);
+  }
+  const browCuts=[0,600,960,1330,2048],browSplits=[410,755,1125,1535];
+  const browFrames=browSplits.map((mid,i)=>[
+   kurmetAtlasCell(brows,browCuts[i],0,mid,1,2048,1),
+   kurmetAtlasCell(brows,mid,0,browCuts[i+1],1,2048,1)
+  ]);
+  if(eyeFrames.some(pair=>pair.some((f,i)=>f.width/eyeFrames[0][i].width<.7||f.width/eyeFrames[0][i].width>1.35||f.height/eyeFrames[0][i].height<.65||f.height/eyeFrames[0][i].height>1.4)))throw new Error('Unexpected eye atlas geometry');
+  const head=kurmetMonsterBodyParts[2],target=kurmetAlphaCrop(head),blank=kurmetAlphaCrop(kurmetFaceSources[0]);
+  const patch=document.createElement('canvas');patch.width=850;patch.height=854;
+  const g=patch.getContext('2d');
+  // Stay inside the face and above the animated mouth. Never touch silhouette or limbs.
+  g.beginPath();g.moveTo(124,320);g.lineTo(150,285);g.lineTo(340,288);g.lineTo(380,269);g.lineTo(550,238);g.lineTo(581,252);g.lineTo(665,285);g.lineTo(695,340);g.lineTo(700,535);g.lineTo(665,592);g.lineTo(125,592);g.lineTo(120,530);g.closePath();g.clip();
+  g.drawImage(blank.im,blank.x,blank.y,blank.w,blank.h,target.x*850/head.width,target.y*854/head.height,target.w*850/head.width,target.h*854/head.height);
+  kurmetUpper={eyeFrames,browFrames,patch};
+ }catch(e){kurmetUpperFailed=true;console.warn('Face atlas fallback: original eyes and brows retained',e);}
+}
+function kurmetBlinkFrame(t){
+ const b=kurmetBlink;
+ if(!b.next)b.next=t+4+Math.random()*8;
+ if(b.start<0&&t>=b.next){
+  b.start=t;b.peak=Math.random()<.57?13:3+Math.floor(Math.random()*7);
+  b.step=.018+Math.random()*.017;b.hold=b.peak===13?.035+Math.random()*.10:.07+Math.random()*.23;
+ }
+ if(b.start<0)return 0;
+ const e=t-b.start,travel=b.peak*b.step,total=2*travel+b.hold;
+ if(e>=total){b.start=-1;b.next=t+5+Math.random()*14;return 0;}
+ return e<travel?Math.min(b.peak,1+Math.floor(e/b.step)):e<travel+b.hold?b.peak:Math.max(1,Math.ceil((total-e)/b.step));
+}
+function kurmetBrowFrame(t){
+ const b=kurmetBrow;
+ if(!b.next)b.next=t+7+Math.random()*12;
+ if(b.start<0&&t>=b.next){b.start=t;b.hold=.4+Math.random()*.8;}
+ if(b.start<0)return 0;
+ const e=t-b.start,travel=.24,total=2*travel+b.hold;
+ if(e>=total){b.start=-1;b.next=t+9+Math.random()*16;return 0;}
+ return e<travel?Math.min(3,1+Math.floor(e/.08)):e<travel+b.hold?3:Math.max(1,Math.ceil((total-e)/.08));
+}
+function drawKurmetUpper(t){
+ prepareKurmetUpper();if(!kurmetUpper)return;
+ const eye=kurmetBlinkFrame(t),brow=kurmetBrowFrame(t);
+ if(!eye&&!brow)return; // approved neutral face is unchanged
+ const {eyeFrames,browFrames,patch}=kurmetUpper;
+ ctx.save();ctx.translate(-104,-360);ctx.scale(208/850,208/854);
+ ctx.drawImage(patch,0,0);
+ function centered(im,x,y,scale){const w=im.width*scale,h=im.height*scale;ctx.drawImage(im,x-w/2,y-h/2,w,h);}
+ // The brow artwork is behind the eye rims, so no old pupil/eyelid remains.
+ const bf=browFrames[brow],br=browFrames[0];
+ centered(bf[0],244,329-(brow===3?8:0),174/br[0].width);
+ centered(bf[1],480,299-(brow===3?8:0),190/br[1].width);
+ const ef=eyeFrames[eye],er=eyeFrames[0];
+ centered(ef[0],244,468,213/er[0].width);
+ centered(ef[1],542,444,292/er[1].width);
+ ctx.restore();
+}
+function drawKurmetMonster(t){
+ if(!kurmetMonsterBodyParts)return;
+ const u=roomH/1066,floor=roomH*.88;
+ ctx.save();ctx.translate(300,floor);ctx.scale(u,u);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ ctx.fillStyle='rgba(30,15,10,.48)';ctx.beginPath();ctx.ellipse(0,3,102,20,0,0,Math.PI*2);ctx.fill();
+ ctx.drawImage(kurmetMonsterBodyParts[0],-104,-179,94,192);
+ ctx.drawImage(kurmetMonsterBodyParts[1],10,-180,94,193);
+ // The original standalone arms are drawn whole, behind the head, at their approved positions.
+ for(let i=0;i<2;i++){const a=kurmetMonsterArms[i];if(!a.complete||!a.naturalWidth)continue;const h=211,w=h*a.naturalWidth/a.naturalHeight;ctx.drawImage(a,i===0?-126:126-w,i===0?-274:-279,w,h);}
+ ctx.drawImage(kurmetAnimatedHead(t),-104,-360,208,208);
+ drawKurmetUpper(t);
+ ctx.restore();
+}
 function draw(now){
   const t=now/1000, width=canvas.width, height=canvas.height;
   ctx=sceneCtx;
@@ -2464,31 +2670,7 @@ function draw(now){
   ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,width,height);
   ctx.setTransform(scale,0,0,scale,ox,oy);
-  // Existing shop objects and pet art are positioned in a centered foreground layer.
-  // They keep their own correct proportions and remain inside the portrait scene.
-  const petScale=Math.min(1.10,Math.max(.94,roomH/720));
-  const petY=roomH*.76;
-  ctx.save();
-  // Kitten always stays in the foreground, centrally visible on tall and short screens.
-  ctx.translate(300,petY);
-  ctx.scale(petScale,petScale);
-  ctx.translate(-490,-372);
-
-  // Autonomous motion is applied to the same kitten drawing, no scaled sprites.
-  const l=state.life;
-  const returning=state.action!=='idle';
-  const phase=returning?Math.min(1,(performance.now()-state.started)/620):0;
-  const returnFactor=returning?1-easeInOut(phase):1;
-  ctx.save();
-  ctx.translate((returning?l.actionFromX:l.x)*returnFactor,
-    (returning?l.actionFromY:l.y)*returnFactor);
-  drawKitten(t);
-  ctx.restore();
-  // Original action effects are kept aligned with their original coordinates.
-  particles(t);
-  // Dedicated gentle behavior details, away from the actionable UI.
-  if(state.action==='idle')drawLifeEffects(t);
-  ctx.restore();
+  drawKurmetMonster(t);
   ctx=sceneCtx;
 }
 
@@ -2512,7 +2694,7 @@ function syncActionTimer(now){
   actionTrackEl.setAttribute('aria-valuenow',String(Math.round(fraction*100)));
 }
 
-function startAction(a){
+function startAction(a){ return;
   if(state.action!=='idle')return;
   const life=state.life;life.actionFromX=life.x;life.actionFromY=life.y;
   life.mode='idle';life.targetX=0;life.x=0;life.y=0;life.next=performance.now()+6000;
@@ -2832,7 +3014,7 @@ canvas.addEventListener('pointerdown',e=>{
    }
   }
  }
- if(state.action!=='idle')return;
+ return;
  const rect=canvas.getBoundingClientRect(),l=state.life;
  const virtualX=(e.clientX-rect.left)/rect.width*600;
  const virtualY=(e.clientY-rect.top)/rect.height*roomH;
@@ -2855,7 +3037,7 @@ function frame(now){
   updateBlink(now);
   const second=Math.floor(Date.now()/1000);
   if(questTickSecond!==second){questTickSecond=second;updateQuestCooldown();}
-  runIdle(now);
+  // Old kitten idle behavior disabled in monster test.
   if(state.action!=='idle'&&now-state.started>=state.duration){ const finished=state.action;state.action='idle';state.idleLast=now;state.idleNext=8000+Math.random()*7000;state.life.mode='idle';state.life.next=now+3500+Math.random()*2200;state.life.previous=now;const money={feed:8,pet:6,play:12,sleep:10,wash:9}[finished]||0;
     const previousAge=ageIndex();
     const oldBond=state.stats.bond;
@@ -2865,7 +3047,7 @@ function frame(now){
     if(ageIndex()>previousAge){setBubble(`🎉 ${state.custom.name} вырос! Новая стадия: ${ageStage().name}!`);playSound('quest');}
     else setBubble(`${state.custom.name} доволен! +${money} 🪙 · +${12+bonusXP} опыта · 💞 +${Math.round(state.stats.bond-oldBond)}`);
     progressUI();store(); }
-  if(now-state.lastDecay>24000){ state.stats.food=clamp(state.stats.food-1,0,100); state.stats.happy=clamp(state.stats.happy-1,0,100); if(state.action!=='sleep') state.stats.energy=clamp(state.stats.energy-1,0,100);state.stats.clean=clamp(state.stats.clean-1,0,100); state.lastDecay=now; setBars();store(); }
+  if(false && now-state.lastDecay>24000){ state.stats.food=clamp(state.stats.food-1,0,100); state.stats.happy=clamp(state.stats.happy-1,0,100); if(state.action!=='sleep') state.stats.energy=clamp(state.stats.energy-1,0,100);state.stats.clean=clamp(state.stats.clean-1,0,100); state.lastDecay=now; setBars();store(); }
   syncActionTimer(now);
   draw(now); requestAnimationFrame(frame);
 }
