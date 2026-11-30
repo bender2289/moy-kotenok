@@ -2987,11 +2987,10 @@ for(const id of ['openPetStatus','openPetActions','openMainMenu','openMiniGames'
 }
 const statusReference=document.getElementById('kurmetStatusReference');
 const statusModal=document.getElementById('petStatusModal');
-const statusSources=['%D0%BC%D0%B5%D0%BD%D1%8E_%D1%81%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5_%D0%9C%D0%BE%D0%BD%D1%82%D0%B0%D0%B6%D0%BD%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C_1.png','%D0%BC%D0%B5%D0%BD%D1%8E_%D1%81%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5_%D0%9C%D0%BE%D0%BD%D1%82%D0%B0%D0%B6%D0%BD%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C_1.webp'];
-let statusSourceIndex=0;
-statusReference.addEventListener('load',()=>statusModal.classList.add('kurmet-status-ready'));
-statusReference.addEventListener('error',()=>{statusSourceIndex++;if(statusSourceIndex<statusSources.length)statusReference.src='./'+statusSources[statusSourceIndex]+'?ui=18';});
-document.getElementById('openPetStatus').addEventListener('click',e=>{if(!statusReference.getAttribute('src'))statusReference.src='./'+statusSources[0]+'?ui=18';openModal('petStatusModal',e.currentTarget);if(statusModal.classList.contains('kurmet-status-ready'))statusModal.focus({preventScroll:true});});
+// Preload the supplied artwork once. Keep the previous live UI as a safe fallback.
+statusReference.addEventListener('load',()=>{statusModal.classList.add('kurmet-status-ready');if(!statusModal.hidden)statusModal.focus({preventScroll:true});});
+statusReference.src='./%D0%BC%D0%B5%D0%BD%D1%8E_%D1%81%D0%BE%D1%81%D1%82%D0%BE%D1%8F%D0%BD%D0%B8%D0%B5_%D0%9C%D0%BE%D0%BD%D1%82%D0%B0%D0%B6%D0%BD%D0%B0%D1%8F_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D1%82%D1%8C_1.png?ui=19';
+document.getElementById('openPetStatus').addEventListener('click',e=>{openModal('petStatusModal',e.currentTarget);if(statusModal.classList.contains('kurmet-status-ready'))statusModal.focus({preventScroll:true});});
 document.getElementById('openInventory').addEventListener('click',e=>{openModal('inventoryModal',e.currentTarget);document.getElementById('inventoryModal').focus({preventScroll:true});});
 document.getElementById('openPetActions').addEventListener('click',e=>{openModal('questsModal',e.currentTarget);document.getElementById('questsModal').focus({preventScroll:true});});
 document.getElementById('openMiniGames').addEventListener('click',e=>{openModal('miniGamesModal',e.currentTarget);document.querySelector('#miniGamesModal [data-game="1"]').focus({preventScroll:true});});
