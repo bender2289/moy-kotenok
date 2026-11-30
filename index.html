@@ -1313,7 +1313,8 @@ html.kurmet-boot-already-entered #kurmet-boot-screen{display:none!important}
 #questsModal .modal-content{display:none!important}
 #questsModal .kurmet-quest-art{display:block;width:min(88vw,78dvh,610px);height:auto;max-height:82dvh;object-fit:contain;user-select:none;-webkit-user-drag:none}
 #miniGamesModal{background:rgba(0,0,0,.30)!important}
-#miniGamesModal .kurmet-games-art{position:relative;flex:none;width:min(100vw,56.25dvh);aspect-ratio:9/16;max-height:100dvh;isolation:isolate}
+#miniGamesModal:not([hidden]){align-items:flex-start!important;padding-top:5dvh!important;box-sizing:border-box!important}
+#miniGamesModal .kurmet-games-art{position:relative;flex:none;width:min(100vw,42.1875dvh);aspect-ratio:9/16;max-height:75dvh;isolation:isolate}
 #miniGamesModal .kurmet-games-image{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}
 #miniGamesModal .kurmet-games-hit{position:absolute!important;z-index:2;display:block!important;left:var(--gx);top:var(--gy);width:26%!important;height:14%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;opacity:1!important;filter:none!important;cursor:pointer;touch-action:manipulation}
 #miniGamesModal .kurmet-games-hit:focus-visible{outline:2px solid #ffed52!important;outline-offset:2px}
