@@ -2425,8 +2425,12 @@ function drawKurmetMonster(t){
  ctx.fillStyle='rgba(30,15,10,.48)';ctx.beginPath();ctx.ellipse(0,-9,102,20,0,0,Math.PI*2);ctx.fill();
  part(298,966,404,907,-104,-173,94,174);
  part(720,962,403,920,10,-174,94,175);
- part(107,715,260,868,-126,-274,66,211);
- part(1031,690,306,860,60,-279,66,210);
+ // Polygon masks isolate complete arms from adjacent head and leg pixels.
+ function arm(points,x,y,w,h,dx,dy,dw,dh){
+ ctx.save();ctx.beginPath();points.forEach(([px,py],i)=>{const X=dx+(px-x)*dw/w,Y=dy+(py-y)*dh/h;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.closePath();ctx.clip();part(x,y,w,h,dx,dy,dw,dh);ctx.restore();
+ }
+ arm([[100,710],[335,710],[375,1090],[375,1160],[335,1320],[285,1590],[100,1590]],107,715,260,868,-126,-274,66,211);
+ arm([[1050,680],[1345,680],[1345,1560],[1090,1560],[1090,1190],[1030,1120],[1020,920]],1031,690,306,860,60,-279,66,210);
  part(283,56,850,854,-104,-366,208,208);
  ctx.restore();
 }
