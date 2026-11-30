@@ -2514,13 +2514,97 @@ function kurmetAnimatedHead(t){
  prepareKurmetMouth();
  const frames=kurmetMouthFrames;
  if(!frames||frames.length<2)return kurmetMonsterBodyParts[2];
- if(!kurmetMouthNext)kurmetMouthNext=t+12+Math.random()*15;
+ if(!kurmetMouthNext)kurmetMouthNext=t+7+Math.random()*9;
  if(kurmetMouthStart<0&&t>=kurmetMouthNext){kurmetMouthStart=t;kurmetMouthHold=.2+Math.random()*.8;}
  if(kurmetMouthStart<0)return frames[0];
  const elapsed=t-kurmetMouthStart, step=.085, travel=step*(frames.length-1), total=2*travel+kurmetMouthHold;
- if(elapsed>=total){kurmetMouthStart=-1;kurmetMouthNext=t+12+Math.random()*21;return frames[0];}
+ if(elapsed>=total){kurmetMouthStart=-1;kurmetMouthNext=t+8+Math.random()*13;return frames[0];}
  const idx=elapsed<travel?Math.min(frames.length-1,Math.floor(elapsed/step)):elapsed<travel+kurmetMouthHold?frames.length-1:Math.max(0,Math.ceil((total-elapsed)/step));
  return frames[idx]||frames[0];
+}
+// Original eye and eyebrow atlases; only the facial features are replaced.
+const kurmetUpperSources=['03','04'].map(n=>{const im=new Image();im.src=encodeURI('ПЕРСЫЧ [Восстановлен]-'+n+'.png')+'?face=15';return im;});
+let kurmetUpper=null,kurmetUpperFailed=false;
+const kurmetBlink={next:0,start:-1,peak:0,step:.025,hold:.05};
+const kurmetBrow={next:0,start:-1,hold:.7};
+function kurmetAtlasCell(im,x0,y0,x1,y1,refW,refH){
+ const x=Math.round(x0*im.naturalWidth/refW),y=Math.round(y0*im.naturalHeight/refH);
+ const w=Math.round(x1*im.naturalWidth/refW)-x,h=Math.round(y1*im.naturalHeight/refH)-y;
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ c.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);
+ const f=kurmetAlphaCrop(c);
+ if(f.w<5||f.h<5)throw new Error('Empty atlas frame');
+ const out=document.createElement('canvas');out.width=f.w;out.height=f.h;
+ out.getContext('2d').drawImage(f.im,f.x,f.y,f.w,f.h,0,0,f.w,f.h);
+ return out;
+}
+function prepareKurmetUpper(){
+ if(kurmetUpper||kurmetUpperFailed||!kurmetMonsterBodyParts||!kurmetFaceSources[0].naturalWidth||!kurmetUpperSources.every(im=>im.complete&&im.naturalWidth))return;
+ try{
+  const [eyes,brows]=kurmetUpperSources;
+  // Measured separators in the supplied 2048 x 476 eye atlas.
+  const cuts=[0,345,620,900,1180,1450,1720,2048];
+  const splits=[[197,467,742,1036,1302,1567,1844],[202,463,746,1032,1305,1585,1851]];
+  const eyeFrames=[];
+  for(let row=0;row<2;row++)for(let col=0;col<7;col++){
+   const y0=row?250:0,y1=row?476:250;
+   eyeFrames.push([
+    kurmetAtlasCell(eyes,cuts[col],y0,splits[row][col],y1,2048,476),
+    kurmetAtlasCell(eyes,splits[row][col],y0,cuts[col+1],y1,2048,476)
+   ]);
+  }
+  const browCuts=[0,600,960,1330,2048],browSplits=[410,755,1125,1535];
+  const browFrames=browSplits.map((mid,i)=>[
+   kurmetAtlasCell(brows,browCuts[i],0,mid,1,2048,1),
+   kurmetAtlasCell(brows,mid,0,browCuts[i+1],1,2048,1)
+  ]);
+  if(eyeFrames.some(pair=>pair.some((f,i)=>f.width/eyeFrames[0][i].width<.7||f.width/eyeFrames[0][i].width>1.35||f.height/eyeFrames[0][i].height<.65||f.height/eyeFrames[0][i].height>1.4)))throw new Error('Unexpected eye atlas geometry');
+  const head=kurmetMonsterBodyParts[2],target=kurmetAlphaCrop(head),blank=kurmetAlphaCrop(kurmetFaceSources[0]);
+  const patch=document.createElement('canvas');patch.width=850;patch.height=854;
+  const g=patch.getContext('2d');
+  // Stay inside the face and above the animated mouth. Never touch silhouette or limbs.
+  g.beginPath();g.moveTo(124,320);g.lineTo(150,285);g.lineTo(340,288);g.lineTo(380,269);g.lineTo(550,238);g.lineTo(581,252);g.lineTo(665,285);g.lineTo(695,340);g.lineTo(700,535);g.lineTo(665,592);g.lineTo(125,592);g.lineTo(120,530);g.closePath();g.clip();
+  g.drawImage(blank.im,blank.x,blank.y,blank.w,blank.h,target.x*850/head.width,target.y*854/head.height,target.w*850/head.width,target.h*854/head.height);
+  kurmetUpper={eyeFrames,browFrames,patch};
+ }catch(e){kurmetUpperFailed=true;console.warn('Face atlas fallback: original eyes and brows retained',e);}
+}
+function kurmetBlinkFrame(t){
+ const b=kurmetBlink;
+ if(!b.next)b.next=t+4+Math.random()*8;
+ if(b.start<0&&t>=b.next){
+  b.start=t;b.peak=Math.random()<.57?13:3+Math.floor(Math.random()*7);
+  b.step=.018+Math.random()*.017;b.hold=b.peak===13?.035+Math.random()*.10:.07+Math.random()*.23;
+ }
+ if(b.start<0)return 0;
+ const e=t-b.start,travel=b.peak*b.step,total=2*travel+b.hold;
+ if(e>=total){b.start=-1;b.next=t+5+Math.random()*14;return 0;}
+ return e<travel?Math.min(b.peak,1+Math.floor(e/b.step)):e<travel+b.hold?b.peak:Math.max(1,Math.ceil((total-e)/b.step));
+}
+function kurmetBrowFrame(t){
+ const b=kurmetBrow;
+ if(!b.next)b.next=t+7+Math.random()*12;
+ if(b.start<0&&t>=b.next){b.start=t;b.hold=.4+Math.random()*.8;}
+ if(b.start<0)return 0;
+ const e=t-b.start,travel=.24,total=2*travel+b.hold;
+ if(e>=total){b.start=-1;b.next=t+9+Math.random()*16;return 0;}
+ return e<travel?Math.min(3,1+Math.floor(e/.08)):e<travel+b.hold?3:Math.max(1,Math.ceil((total-e)/.08));
+}
+function drawKurmetUpper(t){
+ prepareKurmetUpper();if(!kurmetUpper)return;
+ const eye=kurmetBlinkFrame(t),brow=kurmetBrowFrame(t);
+ if(!eye&&!brow)return; // approved neutral face is unchanged
+ const {eyeFrames,browFrames,patch}=kurmetUpper;
+ ctx.save();ctx.translate(-104,-360);ctx.scale(208/850,208/854);
+ ctx.drawImage(patch,0,0);
+ function centered(im,x,y,scale){const w=im.width*scale,h=im.height*scale;ctx.drawImage(im,x-w/2,y-h/2,w,h);}
+ // The brow artwork is behind the eye rims, so no old pupil/eyelid remains.
+ const bf=browFrames[brow],br=browFrames[0];
+ centered(bf[0],244,329-(brow===3?8:0),174/br[0].width);
+ centered(bf[1],480,299-(brow===3?8:0),190/br[1].width);
+ const ef=eyeFrames[eye],er=eyeFrames[0];
+ centered(ef[0],244,468,213/er[0].width);
+ centered(ef[1],542,444,292/er[1].width);
+ ctx.restore();
 }
 function drawKurmetMonster(t){
  if(!kurmetMonsterBodyParts)return;
@@ -2533,6 +2617,7 @@ function drawKurmetMonster(t){
  // The original standalone arms are drawn whole, behind the head, at their approved positions.
  for(let i=0;i<2;i++){const a=kurmetMonsterArms[i];if(!a.complete||!a.naturalWidth)continue;const h=211,w=h*a.naturalWidth/a.naturalHeight;ctx.drawImage(a,i===0?-126:126-w,i===0?-274:-279,w,h);}
  ctx.drawImage(kurmetAnimatedHead(t),-104,-360,208,208);
+ drawKurmetUpper(t);
  ctx.restore();
 }
 function draw(now){
