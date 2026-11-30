@@ -1318,7 +1318,7 @@ html.kurmet-boot-already-entered #kurmet-boot-screen{display:none!important}
 #miniGamesModal .kurmet-games-hit{position:absolute!important;z-index:2;display:block!important;left:var(--gx);top:var(--gy);width:26%!important;height:14%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;opacity:1!important;filter:none!important;cursor:pointer;touch-action:manipulation}
 #miniGamesModal .kurmet-games-hit:focus-visible{outline:2px solid #ffed52!important;outline-offset:2px}
 #miniGamesModal .kurmet-games-hit:active{background:rgba(255,238,0,.09)!important}
-#miniGamesModal .kurmet-games-hit:disabled{pointer-events:none;cursor:default}
+#miniGamesModal .kurmet-games-hit:disabled{pointer-events:auto!important;cursor:default}
 @media(prefers-reduced-motion:reduce){.scene button#openMiniGames.kurmet-icon-tap{animation:none}}
 </style>
 
@@ -2999,7 +2999,13 @@ for(const id of ['openPetStatus','openPetActions','openMainMenu','openMiniGames'
 document.getElementById('openPetStatus').addEventListener('click',e=>openModal('petStatusModal',e.currentTarget));
 document.getElementById('openPetActions').addEventListener('click',e=>{openModal('questsModal',e.currentTarget);document.getElementById('questsModal').focus({preventScroll:true});});
 document.getElementById('openMiniGames').addEventListener('click',e=>{openModal('miniGamesModal',e.currentTarget);document.querySelector('#miniGamesModal [data-game="1"]').focus({preventScroll:true});});
-document.querySelector('#miniGamesModal .kurmet-games-art').addEventListener('click',e=>{if(!e.target.closest('button'))closeModals();});
+document.querySelector('#miniGamesModal .kurmet-games-art').addEventListener('click',e=>{
+ if(e.target.closest('button'))return;
+ // The artwork fills the mobile viewport. Its blank regions close the menu, but locked tiles never do.
+ const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
+ for(let i=0;i<12;i++){const lx=8.4+28.4*(i%3),ty=9.1+15.65*Math.floor(i/3);if(x>=lx&&x<=lx+26&&y>=ty&&y<=ty+14)return;}
+ closeModals();
+});
 document.querySelectorAll('#miniGamesModal [data-game]').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;const id=b.dataset.game==='1'?'openCaveGame':'openPrisonGame';closeModals(false);document.getElementById(id).click();}));
 document.getElementById('openMainMenu').addEventListener('click',e=>{openModal('mainMenuModal',e.currentTarget);document.getElementById('openQuests').focus({preventScroll:true});});
 document.getElementById('openQuests').addEventListener('click',e=>openModal('questsModal',e.currentTarget));
