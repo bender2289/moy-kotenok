@@ -2665,7 +2665,7 @@ function drawKurmetUpper(t){
  const eye=kurmetBlinkFrame(t),brow=kurmetBrowFrame(t);
  if(!eye&&!brow)return; // approved neutral face is unchanged
  const {eyeFrames,browFrames,patch}=kurmetUpper;
- ctx.save();ctx.translate(-104,-374);ctx.scale(208/850,208/854);
+ ctx.save();ctx.translate(-104,-362);ctx.scale(208/850,208/854);
  ctx.drawImage(patch,0,0);
  function centered(im,x,y,scale){const w=im.width*scale,h=im.height*scale;ctx.drawImage(im,x-w/2,y-h/2,w,h);}
  // The brow artwork is behind the eye rims, so no old pupil/eyelid remains.
@@ -2741,7 +2741,7 @@ function drawKurmetMonster(t){
  ctx.drawImage(kurmetMonsterBodyParts[1],10,-180,94,193);
  // The original standalone arms are drawn whole, behind the head, at their approved positions.
  for(let i=0;i<2;i++){const a=kurmetMonsterArms[i];if(!a.complete||!a.naturalWidth)continue;const h=211,w=h*a.naturalWidth/a.naturalHeight,x=i===0?-126:126-w,y=i===0?-244:-249;if(i===1&&drawKurmetRaisedArm(a,x,y,w,h,t))continue;ctx.drawImage(a,x,y,w,h);}
- ctx.drawImage(kurmetAnimatedHead(t),-104,-374,208,208);
+ ctx.drawImage(kurmetAnimatedHead(t),-104,-362,208,208);
  drawKurmetUpper(t);
  ctx.restore();
 }
